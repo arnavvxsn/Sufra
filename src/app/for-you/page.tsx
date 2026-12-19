@@ -125,11 +125,11 @@ export default function ForYouPage() {
           <div>
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider bg-[#B85A34]/10 text-[#B85A34] px-3 py-1 rounded-full">
               <Sparkles className="w-3.5 h-3.5" />
-              {runtimeModes.claudeAi === "live"
-                ? "Claude AI Live"
+              {runtimeModes.geminiAi === "live"
+                ? "Gemini AI Live"
                 : locale === "ar"
-                ? "مستشار الذوق الذكي"
-                : "AI Taste Concierge"}
+                ? "مستشار Gemini الذكي"
+                : "Gemini Taste Concierge"}
             </span>
             <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#1D1B18] mt-3">
               {t(locale, "forYouTitle")}

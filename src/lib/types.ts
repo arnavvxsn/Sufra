@@ -148,6 +148,9 @@ export interface Reservation {
 
 export interface UserProfile {
   signedIn: boolean;
+  uid?: string;
+  photoUrl?: string;
+  authProvider?: "firebase_google" | "firebase_email" | "local";
   name: string;
   email: string;
   phone: string;
@@ -159,6 +162,23 @@ export interface UserProfile {
   usualPartySize: number;
   onboardingComplete: boolean;
   tasteSummary?: LocalizedText;
+}
+
+export interface Voucher {
+  id: string;
+  restaurantId?: string; // undefined = city-wide / multi-spot partner deal
+  restaurantName: LocalizedText;
+  area: LocalizedText;
+  code: string;
+  category: "percent" | "fixed_kwd" | "perk" | "family" | "lunch" | "coffee";
+  discountLabel: LocalizedText; // e.g., "20% OFF" or "KD 3.000 OFF"
+  title: LocalizedText;
+  description: LocalizedText;
+  minSpendKwd?: number;
+  expiresLabel: LocalizedText;
+  sourceLabel: string; // e.g., "Partner Dine-In Offer"
+  sourceUrl?: string;
+  isVerified: boolean;
 }
 
 export interface DishRating {

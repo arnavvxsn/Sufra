@@ -26,7 +26,7 @@ export default function HostDashboardPage() {
     runtimeModes,
   } = useSufra();
 
-  const [selectedId, setSelectedId] = useState(restaurants[0]?.id || "dar-al-hamad");
+  const [selectedId, setSelectedId] = useState(restaurants[0]?.id || "mais-alghanim");
   const restaurant = restaurants.find((r) => r.id === selectedId) || restaurants[0];
 
   const [extracting, setExtracting] = useState(false);
@@ -170,7 +170,7 @@ export default function HostDashboardPage() {
             <p className="text-xs text-[#57534E] mt-1">
               {t(locale, "uploadMenuDesc")}{" "}
               <span className="text-[#8C857D]">
-                ({runtimeModes.claudeAi === "live" ? "Claude Vision Live" : "Demo parser ready"})
+                ({runtimeModes.geminiAi === "live" ? "Gemini Vision Live" : "Demo parser ready"})
               </span>
             </p>
           </div>

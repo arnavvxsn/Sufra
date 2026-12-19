@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { callGemini, extractJson } from "@/lib/gemini";
 
 /**
  * Extracts "What people love here" ONLY from Sufra's own verified user reviews.
@@ -21,49 +21,43 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const apiKey = process.env.ANTHROPIC_API_KEY;
-    if (!apiKey) {
-      return NextResponse.json({
-        mode: "demo",
-        highlights: [
+    if (process.env.GEMINI_API_KEY) {
+      const raw = await callGemini(
+        [
           {
-            dishName: "Most praised signature dish",
-            mentions: sufraOnlyReviews.length,
-            sentiment: "loved",
-            summary: {
-              en: "Diners highlight bold flavors and consistent execution in recent Sufra reviews.",
-              ar: "يثني رواد سفرة على النكهات الغنية والجودة الثابتة في التقييمات الأخيرة.",
-            },
-          },
-        ],
-      });
-    }
-
-    const client = new Anthropic({ apiKey });
-    const response = await client.messages.create({
-      model: "claude-sonnet-4-20250514",
-      max_tokens: 500,
-      messages: [
-        {
-          role: "user",
-          content: `Analyze ONLY these Sufra diner reviews and extract the top praised dishes.
+            text: `Analyze ONLY these Sufra diner reviews and extract the top praised dishes.
 Language: ${locale === "ar" ? "Arabic" : "English"}.
 Reviews: ${JSON.stringify(sufraOnlyReviews.map((r) => r.text))}
-Return ONLY JSON:
+Return ONLY valid JSON:
 {
   "highlights": [
     { "dishName": "Dish", "mentions": 2, "sentiment": "loved", "summary": { "en": "...", "ar": "..." } }
   ]
 }`,
+          },
+        ],
+        { jsonMode: true, temperature: 0.25 }
+      );
+      const parsed = raw ? extractJson<{ highlights: unknown[] }>(raw) : null;
+      if (parsed && Array.isArray(parsed.highlights)) {
+        return NextResponse.json({ mode: "gemini_live", highlights: parsed.highlights });
+      }
+    }
+
+    return NextResponse.json({
+      mode: "fallback",
+      highlights: [
+        {
+          dishName: "Most praised signature dish",
+          mentions: sufraOnlyReviews.length,
+          sentiment: "loved",
+          summary: {
+            en: "Diners highlight bold flavors and consistent execution in recent Sufra reviews.",
+            ar: "يثني رواد سفرة على النكهات الغنية والجودة الثابتة في التقييمات الأخيرة.",
+          },
         },
       ],
     });
-
-    const textBlock = response.content.find((c) => c.type === "text");
-    const raw = textBlock && "text" in textBlock ? textBlock.text : "{}";
-    const jsonMatch = raw.match(/\{[\s\S]*\}/);
-    const parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : { highlights: [] };
-    return NextResponse.json({ mode: "claude_live", highlights: parsed.highlights || [] });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to summarize reviews" },

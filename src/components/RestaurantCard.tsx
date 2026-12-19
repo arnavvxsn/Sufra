@@ -108,6 +108,16 @@ export function RestaurantCard({ restaurant, reason, compact = false }: Props) {
           </span>
         </div>
 
+        {restaurant.promoBadge && (
+          <Link
+            href="/vouchers"
+            onClick={(e) => e.stopPropagation()}
+            className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#9E4320] bg-[#9E4320]/10 hover:bg-[#9E4320]/15 px-2.5 py-1 rounded-full w-fit transition-colors"
+          >
+            {restaurant.promoBadge[locale]}
+          </Link>
+        )}
+
         {reason && (
           <div className="mt-2.5 flex items-start gap-1.5 text-[11px] text-[#5E574E] bg-white/60 border border-white/80 rounded-2xl p-2.5 leading-relaxed">
             <Sparkles className="w-3.5 h-3.5 text-[#B85A34] shrink-0 mt-0.5" />

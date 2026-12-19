@@ -158,8 +158,8 @@ export default function DiscoverPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 md:px-6 pt-8 space-y-9 animate-fade-up">
-      {/* Calm, Airy Apple-Style Hero */}
-      <section className="space-y-5">
+      {/* Subtle Torn Parchment Hero */}
+      <section className="parchment-torn rounded-[30px] p-6 sm:p-8 space-y-5">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div className="max-w-xl">
             <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-[#1D1B18] leading-[1.06]">
@@ -183,11 +183,17 @@ export default function DiscoverPage() {
               {locating ? t(locale, "locating") : t(locale, "nearMe")}
             </button>
             <Link
+              href="/vouchers"
+              className="glass-pill inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-semibold text-[#9E4320]"
+            >
+              <span>{t(locale, "navVouchers")}</span>
+            </Link>
+            <Link
               href="/for-you"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#B85A34] hover:bg-[#9E4A28] text-white text-xs font-semibold transition-all active:scale-95 shadow-[0_6px_18px_rgba(184,90,52,0.28)]"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#9E4320] hover:bg-[#833619] text-white text-xs font-semibold transition-all active:scale-95 shadow-[0_6px_18px_rgba(158,67,32,0.28)]"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              {locale === "ar" ? "مستشار الذوق" : "AI Concierge"}
+              {locale === "ar" ? "مستشار Gemini" : "Gemini AI"}
             </Link>
           </div>
         </div>
@@ -490,6 +496,8 @@ export default function DiscoverPage() {
           </div>
         </section>
       )}
+
+      <div className="torn-divider" aria-hidden="true" />
 
       {/* Main Results Grid */}
       <section className="space-y-4">

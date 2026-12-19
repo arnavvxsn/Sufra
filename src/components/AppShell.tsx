@@ -9,6 +9,7 @@ import {
   Sparkles,
   Bookmark,
   Store,
+  Ticket,
   ChevronDown,
   Globe,
   Navigation,
@@ -69,8 +70,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     {
       href: "/for-you",
       label: t(locale, "navForYou"),
-      desc: locale === "ar" ? "توصيات الذوق بالذكاء الاصطناعي" : "AI Taste Concierge & quiz",
+      desc: locale === "ar" ? "توصيات الذوق بـ Gemini AI" : "Gemini AI Taste Concierge",
       icon: Sparkles,
+    },
+    {
+      href: "/vouchers",
+      label: t(locale, "navVouchers"),
+      desc: locale === "ar" ? "خصومات وقسائم مطاعم الكويت" : "Dine-in deals & promo codes",
+      icon: Ticket,
     },
     {
       href: "/saved",
@@ -126,8 +133,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           {/* Center: Minimal Desktop Segmented Glass Nav */}
-          <nav className="hidden lg:flex items-center gap-0.5 p-1 rounded-full bg-[#1D1B18]/[0.04]">
-            {navItems.slice(0, 4).map((item) => {
+          <nav className="hidden lg:flex items-center gap-0.5 p-1 rounded-full bg-[#2A1F14]/[0.05]">
+            {navItems.slice(0, 5).map((item) => {
               const active = isActive(item.href);
               return (
                 <Link
@@ -173,7 +180,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Floating Liquid Glass Bottom Dock (Mobile) */}
       <nav className="md:hidden fixed bottom-3 inset-x-3 z-40 safe-bottom pointer-events-none">
         <div className="glass-strong rounded-[28px] px-2 py-2 grid grid-cols-5 pointer-events-auto max-w-md mx-auto">
-          {navItems.map((item) => {
+          {[navItems[0], navItems[1], navItems[2], navItems[3], navItems[4]].map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
             return (

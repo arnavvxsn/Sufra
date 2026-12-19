@@ -1,5 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { callGemini, extractJson } from "@/lib/gemini";
+
+interface ExtractedMenuItem {
+  category: "Starters" | "Mains" | "Grills" | "Drinks" | "Desserts";
+  name: { en: string; ar: string };
+  description: { en: string; ar: string };
+  priceKwd: number;
+  tags: string[];
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -10,57 +18,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Missing imageBase64 payload" }, { status: 400 });
     }
 
-    const apiKey = process.env.ANTHROPIC_API_KEY;
-    if (!apiKey) {
-      // Graceful demo mode extraction so the UI workflow can be tested immediately
-      return NextResponse.json({
-        mode: "demo",
-        message: `Demo extraction for "${fileName}". Add ANTHROPIC_API_KEY in .env.local for live Claude Vision parsing.`,
-        items: [
+    if (process.env.GEMINI_API_KEY) {
+      const cleanBase64 = String(imageBase64).replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, "");
+      const raw = await callGemini(
+        [
           {
-            category: "Starters",
-            name: { en: "Grilled Halloumi & Fig Salad", ar: "سلطة حلوم مشوي بالتين" },
-            description: { en: "Warm Cypriot halloumi, wild arugula, pomegranate molasses.", ar: "جبنة حلوم مشوية مع جرجير ودبس الرمان." },
-            priceKwd: 3.25,
-            tags: ["vegetarian", "new"],
-          },
-          {
-            category: "Mains",
-            name: { en: "Saffron Sea Bass Sayadiyah", ar: "صيادية سيباس بالزعفران" },
-            description: { en: "Pan-seared Gulf sea bass over caramelized onion spiced rice.", ar: "سمك سيباس محمر مع أرز صيادية بالبصل المكرمل." },
-            priceKwd: 8.75,
-            tags: ["chef_pick", "gluten_free"],
-          },
-          {
-            category: "Desserts",
-            name: { en: "Cardamom Date Pudding", ar: "بودينج التمر بالهيل" },
-            description: { en: "Warm Kuwaiti date cake with salted caramel and vanilla gelato.", ar: "كيكة تمر كويتية دافئة مع كراميل مملح وآيس كريم فانيلا." },
-            priceKwd: 2.95,
-            tags: ["vegetarian"],
-          },
-        ],
-      });
-    }
-
-    const client = new Anthropic({ apiKey });
-    const response = await client.messages.create({
-      model: "claude-sonnet-4-20250514",
-      max_tokens: 1500,
-      messages: [
-        {
-          role: "user",
-          content: [
-            {
-              type: "image",
-              source: {
-                type: "base64",
-                media_type: mediaType as "image/jpeg" | "image/png" | "image/gif" | "image/webp",
-                data: imageBase64.replace(/^data:image\/\w+;base64,/, ""),
-              },
+            inline_data: {
+              mime_type: mediaType,
+              data: cleanBase64,
             },
-            {
-              type: "text",
-              text: `You are extracting a restaurant menu for Sufra (a Kuwait bilingual EN/AR dine-in app).
+          },
+          {
+            text: `You are extracting a restaurant menu for Sufra (a Kuwait bilingual EN/AR dine-in app).
 Read all menu items visible in this image and return ONLY valid JSON with this exact shape:
 {
   "items": [
@@ -69,25 +38,52 @@ Read all menu items visible in this image and return ONLY valid JSON with this e
       "name": { "en": "English name", "ar": "Arabic name" },
       "description": { "en": "Short description", "ar": "وصف قصير" },
       "priceKwd": 3.500,
-      "tags": ["chef_pick" | "spicy" | "vegetarian" | "gluten_free" | "halal"]
+      "tags": ["chef_pick", "spicy", "vegetarian", "gluten_free", "halal"]
     }
   ]
 }
-If a price is not shown in KWD, estimate a reasonable KWD price to 3 decimals (1 KWD ≈ $3.25). Translate missing language cleanly between English and Arabic.`,
-            },
-          ],
-        },
-      ],
-    });
+If a price is missing or in another currency, estimate a fair Kuwait KWD price to 3 decimals (1 KWD ≈ $3.25). Translate missing language cleanly between English and Arabic.`,
+          },
+        ],
+        { jsonMode: true, temperature: 0.2 }
+      );
 
-    const textBlock = response.content.find((c) => c.type === "text");
-    const raw = textBlock && "text" in textBlock ? textBlock.text : "{}";
-    const jsonMatch = raw.match(/\{[\s\S]*\}/);
-    const parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : { items: [] };
+      const parsed = raw ? extractJson<{ items: ExtractedMenuItem[] }>(raw) : null;
+      if (parsed && Array.isArray(parsed.items)) {
+        return NextResponse.json({
+          mode: "gemini_live",
+          message: `Parsed ${parsed.items.length} menu items live with Google Gemini Vision!`,
+          items: parsed.items,
+        });
+      }
+    }
 
     return NextResponse.json({
-      mode: "claude_live",
-      items: parsed.items || [],
+      mode: "demo",
+      message: `Demo extraction for "${fileName}". Add GEMINI_API_KEY in Vercel / .env.local for live Gemini Vision reading.`,
+      items: [
+        {
+          category: "Starters",
+          name: { en: "Grilled Halloumi & Fig Salad", ar: "سلطة حلوم مشوي بالتين" },
+          description: { en: "Warm Cypriot halloumi, wild arugula, pomegranate molasses.", ar: "جبنة حلوم مشوية مع جرجير ودبس الرمان." },
+          priceKwd: 3.25,
+          tags: ["vegetarian", "new"],
+        },
+        {
+          category: "Mains",
+          name: { en: "Saffron Sea Bass Sayadiyah", ar: "صيادية سيباس بالزعفران" },
+          description: { en: "Pan-seared Gulf sea bass over caramelized onion spiced rice.", ar: "سمك سيباس محمر مع أرز صيادية بالبصل المكرمل." },
+          priceKwd: 8.75,
+          tags: ["chef_pick", "gluten_free"],
+        },
+        {
+          category: "Desserts",
+          name: { en: "Cardamom Date Pudding", ar: "بودينج التمر بالهيل" },
+          description: { en: "Warm Kuwaiti date cake with salted caramel and vanilla gelato.", ar: "كيكة تمر كويتية دافئة مع كراميل مملح وآيس كريم فانيلا." },
+          priceKwd: 2.95,
+          tags: ["vegetarian"],
+        },
+      ],
     });
   } catch (err) {
     return NextResponse.json(
